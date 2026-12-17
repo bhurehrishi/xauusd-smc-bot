@@ -22,7 +22,7 @@ jobs:
 
       - name: Install dependencies
         run: pip install requests numpy pandas
-
+        run: pip install requests numpy pandas
       - name: Run XAUUSD Signal Engine
         env:
           DEMO_MODE: "false"
