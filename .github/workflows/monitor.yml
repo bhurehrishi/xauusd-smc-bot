@@ -1,0 +1,44 @@
+name: XAUUSD SMC Cloud Monitor
+
+on:
+  schedule:
+    - cron: "*/5 * * * 1-5"   # Every 5 minutes, Monday-Friday
+  workflow_dispatch:          # Lets you click "Run workflow" manually to test
+
+permissions:
+  contents: write
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install requests numpy pandas
+
+      - name: Run XAUUSD Signal Engine
+        env:
+          DEMO_MODE: "true"
+          ACCOUNT_BALANCE: "5000"
+          TWELVEDATA_API_KEY: ${{ secrets.TWELVEDATA_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GSHEET_WEBHOOK_URL: ${{ secrets.GSHEET_WEBHOOK_URL }}
+        run: python xauusd_cloud.py
+
+      - name: Save signal state (duplicate prevention)
+        run: |
+          if [ -f signal_state.json ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add signal_state.json
+            git diff --quiet && git diff --staged --quiet || (git commit -m "Update signal state" && git push)
+          fi
