@@ -25,7 +25,7 @@ jobs:
 
       - name: Run XAUUSD Signal Engine
         env:
-          DEMO_MODE: "true"
+          DEMO_MODE: "false"
           ACCOUNT_BALANCE: "5000"
           TWELVEDATA_API_KEY: ${{ secrets.TWELVEDATA_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
