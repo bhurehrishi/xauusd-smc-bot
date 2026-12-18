@@ -25,7 +25,7 @@ PIVOT_L, PIVOT_R = 3, 3
 ZONE_MAX_AGE_M15 = 48
 MAX_SETUP_BARS_M5 = 24
 CONTRACT_SIZE = 100
-STALE_SECONDS = 600          # 10 min tolerance for free REST API candle delay
+STALE_SECONDS = 900          # 10 min tolerance for free REST API candle delay
 
 TWELVEDATA_API_KEY = os.getenv("TWELVEDATA_API_KEY", "")
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
