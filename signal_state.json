@@ -4,8 +4,13 @@
     "f03cddd66edc591d",
     "a0b9831b9c83503a",
     "b028ad1656f60f43",
-    "c320c849154ae789"
+    "c320c849154ae789",
+    "BB-8E06E73F"
   ],
   "active_setup": null,
-  "daily_risk": {}
+  "daily_risk": {},
+  "daily_trades": {
+    "2026-12-18": 1
+  },
+  "daily_pnl": {}
 }
