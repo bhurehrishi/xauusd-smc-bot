@@ -1,0 +1,15 @@
+{
+  "sent_keys": [
+    "98b0a6765464cf0f"
+  ],
+  "active_setup": {
+    "direction": "BUY",
+    "zone_type": "OB",
+    "zone_low": 3669.92804,
+    "zone_high": 3673.63433,
+    "sweep_price": 3671.63874,
+    "invalidation": 3669.6280399999996,
+    "bars_waited": 0
+  },
+  "daily_risk": {}
+}
