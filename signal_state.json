@@ -6,14 +6,6 @@
     "b028ad1656f60f43",
     "c320c849154ae789"
   ],
-  "active_setup": {
-    "direction": "SELL",
-    "zone_type": "FVG",
-    "zone_low": 3656.98598,
-    "zone_high": 3665.51191,
-    "sweep_price": 3657.21953,
-    "invalidation": 3665.8119100000004,
-    "bars_waited": 0
-  },
+  "active_setup": null,
   "daily_risk": {}
 }
