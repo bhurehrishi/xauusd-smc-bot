@@ -2,14 +2,15 @@
   "sent_keys": [
     "98b0a6765464cf0f",
     "f03cddd66edc591d",
-    "a0b9831b9c83503a"
+    "a0b9831b9c83503a",
+    "b028ad1656f60f43"
   ],
   "active_setup": {
     "direction": "SELL",
     "zone_type": "FVG",
     "zone_low": 3656.98598,
     "zone_high": 3665.51191,
-    "sweep_price": 3655.10435,
+    "sweep_price": 3655.79163,
     "invalidation": 3665.8119100000004,
     "bars_waited": 0
   },
