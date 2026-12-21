@@ -7,13 +7,14 @@
     "c320c849154ae789",
     "BB-8E06E73F",
     "CF-CD438645",
-    "CF-C675B963"
+    "CF-C675B963",
+    "CF-B5CCA622"
   ],
   "active_setup": null,
   "daily_risk": {},
   "daily_trades": {
     "2026-12-18": 1,
-    "2026-12-21": 2
+    "2026-12-21": 3
   },
   "daily_pnl": {
     "2026-12-21": -100.0
@@ -24,7 +25,20 @@
   "daily_limit_notified": {
     "2026-12-21": true
   },
-  "active_trade": null,
+  "active_trade": {
+    "signal_id": "CF-B5CCA622",
+    "direction": "SELL",
+    "entry": 3636.901,
+    "sl": 3646.901,
+    "tp": 3606.901,
+    "fvg_size": 3.65067,
+    "h1_ema20": 3652.531,
+    "h1_ema50": 3655.614,
+    "entry_time_utc": "2026-12-21T13:35:00+00:00",
+    "max_fav_usd": 0.0,
+    "max_adv_usd": 0.0,
+    "sent_milestones": []
+  },
   "consecutive_losses": 2,
   "peak_equity": 5000.0,
   "current_equity": 4897.2,
