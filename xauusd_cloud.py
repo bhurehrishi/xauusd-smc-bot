@@ -23,7 +23,6 @@ SL_PRICE_DISTANCE = Decimal("10.00")
 TP_PRICE_DISTANCE = Decimal("30.00")
 REWARD_RATIO = 3.0             # 1:3 R:R
 
-MAX_TRADES_PER_DAY = 2
 MAX_SIMULTANEOUS_TRADES = 1
 MAX_DAILY_LOSS_USD = 100.0
 DAILY_PROFIT_TARGET_USD = 100.0
@@ -365,13 +364,10 @@ def run():
             print("Active trade still open (max 1 simultaneous trade).")
             return
 
-    # 2. Enforce daily limits
+    # 2. Enforce daily P&L limits (trade count limit removed)
     trades_today = state["daily_trades"].get(day_key, 0)
     daily_pnl = state["daily_pnl"].get(day_key, 0.0)
 
-    if trades_today >= MAX_TRADES_PER_DAY:
-        print(f"Daily trade limit reached ({trades_today}/{MAX_TRADES_PER_DAY}).")
-        return
     if daily_pnl <= -MAX_DAILY_LOSS_USD:
         print(f"Daily gross loss limit reached (${daily_pnl:.2f}).")
         return
@@ -457,7 +453,7 @@ def run():
         f"Lot size: {FIXED_LOT_SIZE:.2f} Risk: ${RISK_PER_TRADE_USD:.0f} Reward: ${REWARD_PER_TRADE_USD:.0f} Risk-reward: 1:{REWARD_RATIO:.0f}\n\n"
         f"H1 Trend: {trend_label} EMA 20: {ema20:.3f} EMA 50: {ema50:.3f} "
         f"M5 FVG Size: ${fvg_size_dec:.3f} FVG Filter: PASSED\n\n"
-        f"Trade: {trade_num}/{MAX_TRADES_PER_DAY} Daily P&L: ${daily_pnl:.2f} Time: {now_ist.strftime('%Y-%m-%d %H:%M IST')}"
+        f"Trade: #{trade_num} Daily P&L: ${daily_pnl:.2f} Time: {now_ist.strftime('%Y-%m-%d %H:%M IST')}"
     )
     send_telegram(msg)
     log_to_sheet({
