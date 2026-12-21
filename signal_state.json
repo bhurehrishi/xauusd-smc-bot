@@ -5,17 +5,32 @@
     "a0b9831b9c83503a",
     "b028ad1656f60f43",
     "c320c849154ae789",
-    "BB-8E06E73F"
+    "BB-8E06E73F",
+    "CF-CD438645"
   ],
   "active_setup": null,
   "daily_risk": {},
   "daily_trades": {
-    "2026-12-18": 1
+    "2026-12-18": 1,
+    "2026-12-21": 1
   },
   "daily_pnl": {},
   "daily_net_pnl": {},
   "daily_limit_notified": {},
-  "active_trade": null,
+  "active_trade": {
+    "signal_id": "CF-CD438645",
+    "direction": "BUY",
+    "entry": 3657.768,
+    "sl": 3647.768,
+    "tp": 3687.768,
+    "fvg_size": 1.27921,
+    "h1_ema20": 3659.349,
+    "h1_ema50": 3658.369,
+    "entry_time_utc": "2026-12-21T04:00:00+00:00",
+    "max_fav_usd": 0.0,
+    "max_adv_usd": 0.0,
+    "sent_milestones": []
+  },
   "consecutive_losses": 0,
   "peak_equity": 5000.0,
   "current_equity": 5000.0,
