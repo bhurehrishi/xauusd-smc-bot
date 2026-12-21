@@ -24,8 +24,6 @@ TP_PRICE_DISTANCE = Decimal("30.00")
 REWARD_RATIO = 3.0             # 1:3 R:R
 
 MAX_SIMULTANEOUS_TRADES = 1
-MAX_DAILY_LOSS_USD = 100.0
-DAILY_PROFIT_TARGET_USD = 100.0
 EST_ROUND_TRIP_COST_USD = 1.40
 
 # H1 Trend Filter
@@ -67,7 +65,6 @@ def load_state():
     state.setdefault("daily_trades", {})
     state.setdefault("daily_pnl", {})
     state.setdefault("daily_net_pnl", {})
-    state.setdefault("daily_limit_notified", {})
     state.setdefault("active_trade", None)
     state.setdefault("consecutive_losses", 0)
     state.setdefault("peak_equity", ACCOUNT_BALANCE)
@@ -248,19 +245,6 @@ def close_active_trade(state, exit_price, exit_reason, exit_time_utc, day_key):
     })
 
     state["active_trade"] = None
-
-    # Daily limit notification
-    d_pnl = state["daily_pnl"][day_key]
-    if (d_pnl <= -MAX_DAILY_LOSS_USD or d_pnl >= DAILY_PROFIT_TARGET_USD) and not state["daily_limit_notified"].get(day_key):
-        limit_type = "LOSS LIMIT (-$100)" if d_pnl <= -MAX_DAILY_LOSS_USD else "PROFIT TARGET (+$100)"
-        send_telegram(
-            f"⛔ XAUUSD — DAILY TRADING LIMIT REACHED\n"
-            f"Limit: {limit_type}\n"
-            f"Daily Realised Gross P&L: ${d_pnl:.2f}\n"
-            f"New entries halted for {day_key} (UTC)."
-        )
-        state["daily_limit_notified"][day_key] = True
-
     save_state(state)
 
 
@@ -364,24 +348,16 @@ def run():
             print("Active trade still open (max 1 simultaneous trade).")
             return
 
-    # 2. Enforce daily P&L limits (trade count limit removed)
     trades_today = state["daily_trades"].get(day_key, 0)
     daily_pnl = state["daily_pnl"].get(day_key, 0.0)
 
-    if daily_pnl <= -MAX_DAILY_LOSS_USD:
-        print(f"Daily gross loss limit reached (${daily_pnl:.2f}).")
-        return
-    if daily_pnl >= DAILY_PROFIT_TARGET_USD:
-        print(f"Daily gross profit target reached (${daily_pnl:.2f}).")
-        return
-
-    # 3. H1 Trend Confirmation (completed H1 candles)
+    # 2. H1 Trend Confirmation (completed H1 candles)
     h1_trend, ema20, ema50, h1_time = compute_h1_trend(df_h1)
     if h1_trend == "FLAT":
         print("H1 EMA 20 == EMA 50. No trade.")
         return
 
-    # 4. M5 3-Candle FVG Detection (completed M5 candles c1, c2, c3)
+    # 3. M5 3-Candle FVG Detection (completed M5 candles c1, c2, c3)
     c1, c2, c3 = df_m5.iloc[-3], df_m5.iloc[-2], df_m5.iloc[-1]
     fvg_dir, fvg_size_dec = detect_m5_fvg(c1, c2, c3)
     if fvg_dir is None:
@@ -393,7 +369,7 @@ def run():
         print(f"WAIT: M5 FVG ({fvg_dir}) opposes H1 trend ({h1_trend}).")
         return
 
-    # 5. Mandatory Decimal-safe FVG exclusion filter
+    # 4. Mandatory Decimal-safe FVG exclusion filter
     if not is_fvg_size_valid(fvg_size_dec):
         reason = f"Rejected weak FVG ${fvg_size_dec:.3f} (allowed: 1.00<=size<1.57 or >2.33)"
         print(reason)
@@ -405,14 +381,14 @@ def run():
         save_state(state)
         return
 
-    # 6. Duplicate signal protection
+    # 5. Duplicate signal protection
     sig_time_iso = c3["time"].isoformat()
     signal_id = make_signal_id(fvg_dir, sig_time_iso)
     if signal_id in state["sent_keys"]:
         print(f"Duplicate signal {signal_id}. Skipping.")
         return
 
-    # 7. Calculate fixed SL / TP from entry price (next M5 open approximated by latest completed close)
+    # 6. Calculate fixed SL / TP from entry price (next M5 open approximated by latest completed close)
     entry_dec = Decimal(str(round(float(c3["close"]), 3)))
     if fvg_dir == "BUY":
         sl_dec = entry_dec - SL_PRICE_DISTANCE
