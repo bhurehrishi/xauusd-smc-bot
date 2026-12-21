@@ -24,6 +24,11 @@
       "time_utc": "2026-12-21T01:35:00+00:00",
       "direction": "BUY",
       "fvg_size": 1.96529
+    },
+    {
+      "time_utc": "2026-12-21T03:00:00+00:00",
+      "direction": "BUY",
+      "fvg_size": 0.382
     }
   ]
 }
