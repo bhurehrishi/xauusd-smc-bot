@@ -16,29 +16,18 @@
     "2026-12-21": 2
   },
   "daily_pnl": {
-    "2026-12-21": -50.0
+    "2026-12-21": -100.0
   },
   "daily_net_pnl": {
-    "2026-12-21": -51.4
+    "2026-12-21": -102.8
   },
-  "daily_limit_notified": {},
-  "active_trade": {
-    "signal_id": "CF-C675B963",
-    "direction": "BUY",
-    "entry": 3651.781,
-    "sl": 3641.781,
-    "tp": 3681.781,
-    "fvg_size": 1.17111,
-    "h1_ema20": 3659.551,
-    "h1_ema50": 3658.656,
-    "entry_time_utc": "2026-12-21T07:30:00+00:00",
-    "max_fav_usd": 13.844500000000153,
-    "max_adv_usd": 39.32260000000042,
-    "sent_milestones": []
+  "daily_limit_notified": {
+    "2026-12-21": true
   },
-  "consecutive_losses": 1,
+  "active_trade": null,
+  "consecutive_losses": 2,
   "peak_equity": 5000.0,
-  "current_equity": 4948.6,
+  "current_equity": 4897.2,
   "rejected_weak_fvgs": [
     {
       "time_utc": "2026-12-21T01:35:00+00:00",
