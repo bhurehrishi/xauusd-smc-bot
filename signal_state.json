@@ -10,14 +10,15 @@
     "CF-C675B963",
     "CF-B5CCA622",
     "CF-EDE4AD92",
-    "CF-2D391E6A"
+    "CF-2D391E6A",
+    "CF-D2F73FD8"
   ],
   "active_setup": null,
   "daily_risk": {},
   "daily_trades": {
     "2026-12-18": 1,
     "2026-12-21": 3,
-    "2026-12-22": 2
+    "2026-12-22": 3
   },
   "daily_pnl": {
     "2026-12-21": -41.05,
@@ -30,7 +31,20 @@
   "daily_limit_notified": {
     "2026-12-21": true
   },
-  "active_trade": null,
+  "active_trade": {
+    "signal_id": "CF-D2F73FD8",
+    "direction": "SELL",
+    "entry": 3603.02,
+    "sl": 3613.02,
+    "tp": 3573.02,
+    "fvg_size": 1.38815,
+    "h1_ema20": 3603.918,
+    "h1_ema50": 3621.498,
+    "entry_time_utc": "2026-12-22T15:55:00+00:00",
+    "max_fav_usd": 0.0,
+    "max_adv_usd": 0.0,
+    "sent_milestones": []
+  },
   "consecutive_losses": 1,
   "peak_equity": 5103.35,
   "current_equity": 5051.95,
