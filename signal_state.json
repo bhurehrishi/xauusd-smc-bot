@@ -19,36 +19,20 @@
     "2026-12-22": 1
   },
   "daily_pnl": {
-    "2026-12-21": -41.05
+    "2026-12-21": -41.05,
+    "2026-12-22": 150.0
   },
   "daily_net_pnl": {
-    "2026-12-21": -45.25
+    "2026-12-21": -45.25,
+    "2026-12-22": 148.6
   },
   "daily_limit_notified": {
     "2026-12-21": true
   },
-  "active_trade": {
-    "signal_id": "CF-EDE4AD92",
-    "direction": "SELL",
-    "entry": 3617.872,
-    "sl": 3627.872,
-    "tp": 3587.872,
-    "fvg_size": 3.35371,
-    "h1_ema20": 3632.389,
-    "h1_ema50": 3644.201,
-    "entry_time_utc": "2026-12-22T00:35:00+00:00",
-    "max_fav_usd": 142.4827499999992,
-    "max_adv_usd": 48.83265000000165,
-    "sent_milestones": [
-      50.0,
-      70.0,
-      100.0,
-      125.0
-    ]
-  },
+  "active_trade": null,
   "consecutive_losses": 0,
-  "peak_equity": 5000.0,
-  "current_equity": 4954.75,
+  "peak_equity": 5103.35,
+  "current_equity": 5103.35,
   "rejected_weak_fvgs": [
     {
       "time_utc": "2026-12-21T01:35:00+00:00",
