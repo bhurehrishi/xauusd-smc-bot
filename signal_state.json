@@ -48,8 +48,8 @@
     "h1_ema20": 3603.411,
     "h1_ema50": 3607.349,
     "entry_time_utc": "2026-12-23T22:10:00+00:00",
-    "max_fav_usd": 0.0,
-    "max_adv_usd": 0.0,
+    "max_fav_usd": 2.3654999999985193,
+    "max_adv_usd": 0.6073000000014872,
     "sent_milestones": []
   },
   "consecutive_losses": 1,
