@@ -13,7 +13,8 @@
     "CF-2D391E6A",
     "CF-D2F73FD8",
     "CF-5E6DC571",
-    "CF-142E2C93"
+    "CF-142E2C93",
+    "CF-98EE7B74"
   ],
   "active_setup": null,
   "daily_risk": {},
@@ -21,7 +22,7 @@
     "2026-12-18": 1,
     "2026-12-21": 3,
     "2026-12-22": 3,
-    "2026-12-23": 2
+    "2026-12-23": 3
   },
   "daily_pnl": {
     "2026-12-21": -41.05,
@@ -36,7 +37,20 @@
   "daily_limit_notified": {
     "2026-12-21": true
   },
-  "active_trade": null,
+  "active_trade": {
+    "signal_id": "CF-98EE7B74",
+    "direction": "SELL",
+    "entry": 3603.602,
+    "sl": 3613.602,
+    "tp": 3573.602,
+    "fvg_size": 3.10029,
+    "h1_ema20": 3596.736,
+    "h1_ema50": 3605.766,
+    "entry_time_utc": "2026-12-23T18:10:00+00:00",
+    "max_fav_usd": 0.0,
+    "max_adv_usd": 0.0,
+    "sent_milestones": []
+  },
   "consecutive_losses": 0,
   "peak_equity": 5129.81,
   "current_equity": 5129.81,
