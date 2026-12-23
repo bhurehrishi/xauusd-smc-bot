@@ -24,32 +24,21 @@
   },
   "daily_pnl": {
     "2026-12-21": -41.05,
-    "2026-12-22": 82.06
+    "2026-12-22": 82.06,
+    "2026-12-23": -50.0
   },
   "daily_net_pnl": {
     "2026-12-21": -45.25,
-    "2026-12-22": 77.86
+    "2026-12-22": 77.86,
+    "2026-12-23": -51.4
   },
   "daily_limit_notified": {
     "2026-12-21": true
   },
-  "active_trade": {
-    "signal_id": "CF-5E6DC571",
-    "direction": "SELL",
-    "entry": 3592.48,
-    "sl": 3602.48,
-    "tp": 3562.48,
-    "fvg_size": 1.36696,
-    "h1_ema20": 3599.195,
-    "h1_ema50": 3611.429,
-    "entry_time_utc": "2026-12-23T06:05:00+00:00",
-    "max_fav_usd": 17.336700000000747,
-    "max_adv_usd": 48.535850000000664,
-    "sent_milestones": []
-  },
-  "consecutive_losses": 2,
+  "active_trade": null,
+  "consecutive_losses": 3,
   "peak_equity": 5103.35,
-  "current_equity": 5032.61,
+  "current_equity": 4981.21,
   "rejected_weak_fvgs": [
     {
       "time_utc": "2026-12-21T01:35:00+00:00",
