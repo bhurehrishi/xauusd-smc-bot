@@ -15,7 +15,8 @@
     "CF-5E6DC571",
     "CF-142E2C93",
     "CF-98EE7B74",
-    "CF-BB8575ED"
+    "CF-BB8575ED",
+    "CF-A63EF924"
   ],
   "active_setup": null,
   "daily_risk": {},
@@ -23,38 +24,39 @@
     "2026-12-18": 1,
     "2026-12-21": 3,
     "2026-12-22": 3,
-    "2026-12-23": 4
+    "2026-12-23": 4,
+    "2026-12-24": 1
   },
   "daily_pnl": {
     "2026-12-21": -41.05,
     "2026-12-22": 82.06,
-    "2026-12-23": 50.0
+    "2026-12-23": 71.73
   },
   "daily_net_pnl": {
     "2026-12-21": -45.25,
     "2026-12-22": 77.86,
-    "2026-12-23": 45.8
+    "2026-12-23": 66.13
   },
   "daily_limit_notified": {
     "2026-12-21": true
   },
   "active_trade": {
-    "signal_id": "CF-BB8575ED",
+    "signal_id": "CF-A63EF924",
     "direction": "SELL",
-    "entry": 3621.169,
-    "sl": 3631.169,
-    "tp": 3591.169,
-    "fvg_size": 2.56336,
-    "h1_ema20": 3603.411,
-    "h1_ema50": 3607.349,
-    "entry_time_utc": "2026-12-23T22:10:00+00:00",
-    "max_fav_usd": 18.737499999999727,
-    "max_adv_usd": 41.657900000000154,
+    "entry": 3616.824,
+    "sl": 3626.824,
+    "tp": 3586.824,
+    "fvg_size": 1.03361,
+    "h1_ema20": 3606.197,
+    "h1_ema50": 3608.232,
+    "entry_time_utc": "2026-12-23T23:55:00+00:00",
+    "max_fav_usd": 0.0,
+    "max_adv_usd": 0.0,
     "sent_milestones": []
   },
-  "consecutive_losses": 1,
+  "consecutive_losses": 0,
   "peak_equity": 5129.81,
-  "current_equity": 5078.41,
+  "current_equity": 5098.74,
   "rejected_weak_fvgs": [
     {
       "time_utc": "2026-12-21T01:35:00+00:00",
