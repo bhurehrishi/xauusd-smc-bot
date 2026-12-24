@@ -33,39 +33,21 @@
     "2026-12-21": -41.05,
     "2026-12-22": 82.06,
     "2026-12-23": 65.39,
-    "2026-12-24": -50.0
+    "2026-12-24": -100.0
   },
   "daily_net_pnl": {
     "2026-12-21": -45.25,
     "2026-12-22": 77.86,
     "2026-12-23": 58.39,
-    "2026-12-24": -51.4
+    "2026-12-24": -102.8
   },
   "daily_limit_notified": {
     "2026-12-21": true
   },
-  "active_trade": {
-    "signal_id": "CF-BE7758C0",
-    "direction": "BUY",
-    "entry": 3637.849,
-    "sl": 3627.849,
-    "tp": 3667.849,
-    "fvg_size": 1.51238,
-    "h1_ema20": 3613.18,
-    "h1_ema50": 3610.969,
-    "entry_time_utc": "2026-12-24T04:15:00+00:00",
-    "max_fav_usd": 126.85889999999972,
-    "max_adv_usd": 49.642599999999675,
-    "sent_milestones": [
-      50.0,
-      70.0,
-      100.0,
-      125.0
-    ]
-  },
-  "consecutive_losses": 2,
+  "active_trade": null,
+  "consecutive_losses": 3,
   "peak_equity": 5129.81,
-  "current_equity": 5039.6,
+  "current_equity": 4988.2,
   "rejected_weak_fvgs": [
     {
       "time_utc": "2026-12-21T01:35:00+00:00",
