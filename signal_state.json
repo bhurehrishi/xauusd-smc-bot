@@ -19,7 +19,8 @@
     "CF-A63EF924",
     "CF-AD4C048A",
     "CF-BE7758C0",
-    "CF-6D63ABF5"
+    "CF-6D63ABF5",
+    "CF-D58C15E5"
   ],
   "active_setup": null,
   "daily_risk": {},
@@ -28,7 +29,8 @@
     "2026-12-21": 3,
     "2026-12-22": 3,
     "2026-12-23": 4,
-    "2026-12-24": 4
+    "2026-12-24": 4,
+    "2026-12-27": 1
   },
   "daily_pnl": {
     "2026-12-21": -41.05,
@@ -45,7 +47,20 @@
   "daily_limit_notified": {
     "2026-12-21": true
   },
-  "active_trade": null,
+  "active_trade": {
+    "signal_id": "CF-D58C15E5",
+    "direction": "SELL",
+    "entry": 3635.99,
+    "sl": 3645.99,
+    "tp": 3605.99,
+    "fvg_size": 1.17039,
+    "h1_ema20": 3636.927,
+    "h1_ema50": 3637.848,
+    "entry_time_utc": "2026-12-27T23:05:00+00:00",
+    "max_fav_usd": 0.0,
+    "max_adv_usd": 0.0,
+    "sent_milestones": []
+  },
   "consecutive_losses": 4,
   "peak_equity": 5129.81,
   "current_equity": 4975.18,
