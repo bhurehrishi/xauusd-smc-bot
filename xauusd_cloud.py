@@ -39,7 +39,14 @@ FVG_EXCLUDE_HIGH = Decimal("2.33")
 PROFIT_MILESTONES_USD = [50.0, 70.0, 100.0, 125.0]
 BE_ALERT_THRESHOLD_USD = 100.0
 
+# USD High-Impact News Filter (Forex Factory Weekly JSON)
+ENABLE_NEWS_FILTER = True
+NEWS_BUFFER_MINUTES = 10       # Block new entries ±10 min; close open trade if news <= 10 min away
+NEWS_CACHE_HOURS = 6           # Refresh weekly calendar every 6 hours to avoid rate limits
+FF_CALENDAR_URL = "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
+
 STALE_SECONDS = 900            # 15 min tolerance for free REST API delay
+MAX_REJECTED_HISTORY = 100     # Prevent signal_state.json bloat
 
 # GitHub Secrets
 TWELVEDATA_API_KEY = os.getenv("TWELVEDATA_API_KEY", "")
@@ -70,10 +77,14 @@ def load_state():
     state.setdefault("peak_equity", ACCOUNT_BALANCE)
     state.setdefault("current_equity", ACCOUNT_BALANCE)
     state.setdefault("rejected_weak_fvgs", [])
+    state.setdefault("usd_high_news", [])
+    state.setdefault("news_last_fetched_utc", None)
     return state
 
 
 def save_state(state):
+    if len(state.get("rejected_weak_fvgs", [])) > MAX_REJECTED_HISTORY:
+        state["rejected_weak_fvgs"] = state["rejected_weak_fvgs"][-MAX_REJECTED_HISTORY:]
     with open(STATE_FILE, "w") as f:
         json.dump(state, f, indent=2)
 
@@ -101,6 +112,63 @@ def is_fvg_size_valid(fvg_size_dec: Decimal) -> bool:
     Reject below $1.00 and between $1.57 and $2.33 inclusive.
     """
     return (FVG_MIN_SIZE <= fvg_size_dec < FVG_EXCLUDE_LOW) or (fvg_size_dec > FVG_EXCLUDE_HIGH)
+
+
+def refresh_news_cache(state, now_utc):
+    """Fetch Forex Factory weekly JSON at most once every NEWS_CACHE_HOURS."""
+    if not ENABLE_NEWS_FILTER:
+        return state.get("usd_high_news", [])
+
+    last_fetch_iso = state.get("news_last_fetched_utc")
+    if last_fetch_iso:
+        elapsed_hours = (now_utc - datetime.fromisoformat(last_fetch_iso)).total_seconds() / 3600.0
+        if elapsed_hours < NEWS_CACHE_HOURS and state.get("usd_high_news") is not None:
+            return state["usd_high_news"]
+
+    try:
+        r = requests.get(FF_CALENDAR_URL, headers={"User-Agent": "Mozilla/5.0"}, timeout=10)
+        r.raise_for_status()
+        events = r.json()
+        usd_high = []
+        for ev in events:
+            if ev.get("country") == "USD" and ev.get("impact") == "High" and ev.get("date"):
+                ev_dt = datetime.fromisoformat(ev["date"]).astimezone(timezone.utc)
+                usd_high.append({
+                    "title": ev.get("title", "USD High-Impact News"),
+                    "time_utc": ev_dt.isoformat(),
+                })
+        state["usd_high_news"] = usd_high
+        state["news_last_fetched_utc"] = now_utc.isoformat()
+        save_state(state)
+        print(f"News cache updated: {len(usd_high)} High-Impact USD events loaded.")
+    except Exception as e:
+        print(f"News fetch warning (using cached events): {e}")
+
+    return state.get("usd_high_news", [])
+
+
+def check_news_blackout(state, now_utc):
+    """
+    Return (True, reason_str, event_title) if now_utc is within ±NEWS_BUFFER_MINUTES
+    of a High-Impact USD event.
+    """
+    if not ENABLE_NEWS_FILTER:
+        return False, "", ""
+
+    events = refresh_news_cache(state, now_utc)
+    buffer_sec = NEWS_BUFFER_MINUTES * 60
+    for ev in events:
+        ev_dt = datetime.fromisoformat(ev["time_utc"])
+        diff_sec = (ev_dt - now_utc).total_seconds()
+        if abs(diff_sec) <= buffer_sec:
+            ev_ist = ev_dt.astimezone(IST).strftime("%Y-%m-%d %H:%M IST")
+            mins = int(round(diff_sec / 60.0))
+            if mins >= 0:
+                timing = f"in {mins} min"
+            else:
+                timing = f"{abs(mins)} min ago"
+            return True, f"{ev['title']} ({timing}, {ev_ist})", ev["title"]
+    return False, "", ""
 
 
 def fetch_candles(interval, outputsize=100, drop_forming_seconds=300):
@@ -203,7 +271,7 @@ def close_active_trade(state, exit_price, exit_reason, exit_time_utc, day_key):
         state["consecutive_losses"] = 0
 
     now_ist = datetime.now(IST)
-    icon = "✅" if gross_pnl > 0 else ("🛑" if gross_pnl < 0 else "⚪")
+    icon = "📰" if "NEWS" in exit_reason else ("✅" if gross_pnl > 0 else ("🛑" if gross_pnl < 0 else "⚪"))
     msg = (
         f"{icon} XAUUSD — TRADE CLOSED ({exit_reason})\n\n"
         f"Direction: {direction} | ID: {trade['signal_id']}\n"
@@ -248,10 +316,10 @@ def close_active_trade(state, exit_price, exit_reason, exit_time_utc, day_key):
     save_state(state)
 
 
-def monitor_active_trade(state, curr_bar, now_utc, day_key):
+def monitor_active_trade(state, df_m5):
     """
-    Monitors active virtual trade:
-    - Tracks MFE/MAE
+    Monitors active virtual trade across all new completed M5 bars since the last check:
+    - Prevents missed SL/TP/milestone wicks if GitHub Actions runs are delayed
     - Sends informational milestone alerts at $50, $70, $100 (+$100 BE alert), $125 (NO SL move)
     - Checks SL / TP / End-of-day closure
     """
@@ -259,61 +327,74 @@ def monitor_active_trade(state, curr_bar, now_utc, day_key):
     if not trade:
         return
 
+    last_checked_iso = trade.get("last_checked_bar_utc", trade["entry_time_utc"])
+    last_checked_dt = datetime.fromisoformat(last_checked_iso)
+    new_bars = df_m5[df_m5["time"] > last_checked_dt]
+
+    if new_bars.empty:
+        return
+
     entry_day = datetime.fromisoformat(trade["entry_time_utc"]).astimezone(TRADING_DAY_TZ).strftime("%Y-%m-%d")
-    bar_time = curr_bar["time"]
-    h = float(curr_bar["high"])
-    l = float(curr_bar["low"])
-    c = float(curr_bar["close"])
     direction = trade["direction"]
     entry = float(trade["entry"])
     sl = float(trade["sl"])
     tp = float(trade["tp"])
-
-    # End-of-day virtual trade closure if UTC trading day rolled over
-    if day_key != entry_day:
-        close_active_trade(state, c, "EOD", bar_time, entry_day)
-        return
-
-    if direction == "BUY":
-        fav_usd = max(0.0, (h - entry) * POINT_VALUE_USD)
-        adv_usd = max(0.0, (entry - l) * POINT_VALUE_USD)
-        sl_hit = l <= sl
-        tp_hit = h >= tp
-    else:
-        fav_usd = max(0.0, (entry - l) * POINT_VALUE_USD)
-        adv_usd = max(0.0, (h - entry) * POINT_VALUE_USD)
-        sl_hit = h >= sl
-        tp_hit = l <= tp
-
-    trade["max_fav_usd"] = max(trade.get("max_fav_usd", 0.0), fav_usd)
-    trade["max_adv_usd"] = max(trade.get("max_adv_usd", 0.0), adv_usd)
-
-    # Profit Milestone Notifications (Informational Only — DO NOT move SL)
     sent_milestones = trade.setdefault("sent_milestones", [])
-    now_ist = datetime.now(IST)
-    for m in PROFIT_MILESTONES_USD:
-        if trade["max_fav_usd"] >= m and m not in sent_milestones:
-            extra = ""
-            if m == BE_ALERT_THRESHOLD_USD:
-                extra = "\n🔔 $100 BE ALERT: Floating profit hit $100 (Manual Cost-to-Cost SL option — SL NOT moved automatically)."
-            send_telegram(
-                f"📈 XAUUSD — PROFIT MILESTONE REACHED (+${int(m)})\n"
-                f"Direction: {direction} | ID: {trade['signal_id']}\n"
-                f"Entry: {entry:.3f} | Max Floating: ${trade['max_fav_usd']:.2f}\n"
-                f"SL: {sl:.3f} (Unchanged) | TP: {tp:.3f}{extra}\n"
-                f"Time: {now_ist.strftime('%Y-%m-%d %H:%M IST')}"
-            )
-            sent_milestones.append(m)
 
-    if sl_hit and tp_hit:
-        # Conservative rule: assume SL hit first
-        close_active_trade(state, sl, "SL (Same Bar)", bar_time, day_key)
-    elif sl_hit:
-        close_active_trade(state, sl, "SL", bar_time, day_key)
-    elif tp_hit:
-        close_active_trade(state, tp, "TP", bar_time, day_key)
-    else:
-        save_state(state)
+    for _, curr_bar in new_bars.iterrows():
+        bar_time = curr_bar["time"]
+        bar_day = bar_time.astimezone(TRADING_DAY_TZ).strftime("%Y-%m-%d")
+        h = float(curr_bar["high"])
+        l = float(curr_bar["low"])
+        c = float(curr_bar["close"])
+
+        # End-of-day virtual trade closure if UTC trading day rolled over
+        if bar_day != entry_day:
+            close_active_trade(state, c, "EOD", bar_time, entry_day)
+            return
+
+        if direction == "BUY":
+            fav_usd = max(0.0, (h - entry) * POINT_VALUE_USD)
+            adv_usd = max(0.0, (entry - l) * POINT_VALUE_USD)
+            sl_hit = l <= sl
+            tp_hit = h >= tp
+        else:
+            fav_usd = max(0.0, (entry - l) * POINT_VALUE_USD)
+            adv_usd = max(0.0, (h - entry) * POINT_VALUE_USD)
+            sl_hit = h >= sl
+            tp_hit = l <= tp
+
+        trade["max_fav_usd"] = max(trade.get("max_fav_usd", 0.0), fav_usd)
+        trade["max_adv_usd"] = max(trade.get("max_adv_usd", 0.0), adv_usd)
+        trade["last_checked_bar_utc"] = bar_time.isoformat()
+
+        # Profit Milestone Notifications (Informational Only — DO NOT move SL)
+        now_ist = datetime.now(IST)
+        for m in PROFIT_MILESTONES_USD:
+            if trade["max_fav_usd"] >= m and m not in sent_milestones:
+                extra = ""
+                if m == BE_ALERT_THRESHOLD_USD:
+                    extra = "\n🔔 $100 BE ALERT: Floating profit hit $100 (Manual Cost-to-Cost SL option — SL NOT moved automatically)."
+                send_telegram(
+                    f"📈 XAUUSD — PROFIT MILESTONE REACHED (+${int(m)})\n"
+                    f"Direction: {direction} | ID: {trade['signal_id']}\n"
+                    f"Entry: {entry:.3f} | Max Floating: ${trade['max_fav_usd']:.2f}\n"
+                    f"SL: {sl:.3f} (Unchanged) | TP: {tp:.3f}{extra}\n"
+                    f"Time: {now_ist.strftime('%Y-%m-%d %H:%M IST')}"
+                )
+                sent_milestones.append(m)
+
+        if sl_hit and tp_hit:
+            close_active_trade(state, sl, "SL (Same Bar)", bar_time, bar_day)
+            return
+        elif sl_hit:
+            close_active_trade(state, sl, "SL", bar_time, bar_day)
+            return
+        elif tp_hit:
+            close_active_trade(state, tp, "TP", bar_time, bar_day)
+            return
+
+    save_state(state)
 
 
 # ==========================================================
@@ -341,12 +422,30 @@ def run():
     now_ist = datetime.now(IST)
     day_key = now_utc.strftime("%Y-%m-%d")
 
-    # 1. Monitor existing active trade first
+    # 1. Monitor existing active trade first (catch-up across all missed bars)
     if state.get("active_trade") is not None:
-        monitor_active_trade(state, df_m5.iloc[-1], now_utc, day_key)
+        monitor_active_trade(state, df_m5)
+
+    # 1.5 Check High-Impact USD News (±10 min)
+    in_news, news_reason, news_title = check_news_blackout(state, now_utc)
+    if in_news:
         if state.get("active_trade") is not None:
-            print("Active trade still open (max 1 simultaneous trade).")
-            return
+            latest_bar = df_m5.iloc[-1]
+            close_active_trade(
+                state,
+                float(latest_bar["close"]),
+                f"NEWS_EXIT: {news_title}",
+                now_utc,
+                day_key,
+            )
+            print(f"NEWS EXIT: Closed open trade due to {news_reason}")
+        else:
+            print(f"NEWS BLACKOUT: Skipping new entry — {news_reason}")
+        return
+
+    if state.get("active_trade") is not None:
+        print("Active trade still open (max 1 simultaneous trade).")
+        return
 
     trades_today = state["daily_trades"].get(day_key, 0)
     daily_pnl = state["daily_pnl"].get(day_key, 0.0)
@@ -416,7 +515,8 @@ def run():
         "fvg_size": float(fvg_size_dec),
         "h1_ema20": round(ema20, 3),
         "h1_ema50": round(ema50, 3),
-        "entry_time_utc": c3["time"].isoformat(),
+        "entry_time_utc": sig_time_iso,
+        "last_checked_bar_utc": sig_time_iso,
         "max_fav_usd": 0.0,
         "max_adv_usd": 0.0,
         "sent_milestones": [],
