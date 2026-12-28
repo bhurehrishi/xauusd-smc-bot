@@ -65,12 +65,12 @@
     "h1_ema20": 3633.929,
     "h1_ema50": 3636.359,
     "entry_time_utc": "2026-12-28T02:50:00+00:00",
-    "max_fav_usd": 66.12865000000056,
+    "max_fav_usd": 68.17565000000059,
     "max_adv_usd": 0.0,
     "sent_milestones": [
       50.0
     ],
-    "last_checked_bar_utc": "2026-12-28T03:55:00+00:00"
+    "last_checked_bar_utc": "2026-12-28T04:00:00+00:00"
   },
   "consecutive_losses": 0,
   "peak_equity": 5129.81,
