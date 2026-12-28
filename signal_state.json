@@ -67,7 +67,8 @@
     "entry_time_utc": "2026-12-28T02:50:00+00:00",
     "max_fav_usd": 44.25709999999981,
     "max_adv_usd": 0.0,
-    "sent_milestones": []
+    "sent_milestones": [],
+    "last_checked_bar_utc": "2026-12-28T03:35:00+00:00"
   },
   "consecutive_losses": 0,
   "peak_equity": 5129.81,
@@ -233,5 +234,12 @@
       "direction": "BUY",
       "fvg_size": 1.67584
     }
-  ]
+  ],
+  "usd_high_news": [
+    {
+      "title": "FOMC Meeting Minutes",
+      "time_utc": "2026-12-30T19:00:00+00:00"
+    }
+  ],
+  "news_last_fetched_utc": "2026-12-28T03:41:54.430986+00:00"
 }
