@@ -21,7 +21,8 @@
     "CF-BE7758C0",
     "CF-6D63ABF5",
     "CF-D58C15E5",
-    "CF-F124406B"
+    "CF-F124406B",
+    "CF-6FE1684E"
   ],
   "active_setup": null,
   "daily_risk": {},
@@ -32,7 +33,7 @@
     "2026-12-23": 4,
     "2026-12-24": 4,
     "2026-12-27": 1,
-    "2026-12-28": 1
+    "2026-12-28": 2
   },
   "daily_pnl": {
     "2026-12-21": -41.05,
@@ -53,7 +54,20 @@
   "daily_limit_notified": {
     "2026-12-21": true
   },
-  "active_trade": null,
+  "active_trade": {
+    "signal_id": "CF-6FE1684E",
+    "direction": "SELL",
+    "entry": 3625.548,
+    "sl": 3635.548,
+    "tp": 3595.548,
+    "fvg_size": 5.80973,
+    "h1_ema20": 3635.66,
+    "h1_ema50": 3637.21,
+    "entry_time_utc": "2026-12-28T01:20:00+00:00",
+    "max_fav_usd": 0.0,
+    "max_adv_usd": 0.0,
+    "sent_milestones": []
+  },
   "consecutive_losses": 1,
   "peak_equity": 5129.81,
   "current_equity": 4978.6,
