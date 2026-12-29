@@ -30,9 +30,7 @@ TP_DOLLARS = 150.0        # $150 TP = 30.00 points (1:3 R:R)
 SL_DISTANCE = SL_DOLLARS / DOLLAR_PER_POINT
 TP_DISTANCE = TP_DOLLARS / DOLLAR_PER_POINT
 
-MAX_DAILY_TRADES = 2
-DAILY_PROFIT_LIMIT = 100.0
-DAILY_LOSS_LIMIT = -100.0
+# Profit milestones (alerts only; SL is NOT moved automatically)
 MILESTONES = [50.0, 70.0, 100.0, 125.0]
 
 # News Filter Parameters
@@ -272,6 +270,7 @@ def close_trade(state: dict, reason: str, exit_price: float, pnl: float) -> None
         f"Trade P&L: ${pnl:+.2f} | Daily P&L: ${state['daily_pnl']:+.2f}\n"
         f"Time: {now_ist}"
     )
+    print(f"Closed trade ({reason}) @ {exit_price:.2f} | P&L: ${pnl:+.2f}")
     send_telegram(msg)
     log_to_sheets({
         "event": "CLOSE",
@@ -329,15 +328,21 @@ def monitor_active_trade(state: dict, df_m5: pd.DataFrame, news_events: list) ->
             return
         unrealized = (entry - price) * DOLLAR_PER_POINT
 
-    # 3. Milestone notifications ($50, $70, $100, $125)
+    print(
+        f"Monitoring open {direction} @ {entry:.2f} | Now: {price:.2f} | "
+        f"SL: {sl:.2f} (Unchanged) | TP: {tp:.2f} | Floating P&L: ${unrealized:+.2f}"
+    )
+
+    # 3. Milestone notifications ($50, $70, $100 BE note, $125)
     hit_milestones = trade.setdefault("milestones_hit", [])
     for ms in MILESTONES:
         if unrealized >= ms and ms not in hit_milestones:
             hit_milestones.append(ms)
+            extra = "\n$100 BE ALERT: Manual Cost-to-Cost SL option (SL NOT moved automatically)." if ms == 100.0 else ""
             send_telegram(
-                f"MILESTONE +${int(ms)} HIT\n"
-                f"{SYMBOL} {direction} | Entry: {entry:.2f} | Now: {price:.2f}\n"
-                f"Floating P&L: ${unrealized:+.2f}"
+                f"XAUUSD — PROFIT MILESTONE REACHED (+${int(ms)})\n"
+                f"Direction: {direction} | Entry: {entry:.2f} | Now: {price:.2f}\n"
+                f"Floating P&L: ${unrealized:+.2f} | SL: {sl:.2f} (Unchanged) | TP: {tp:.2f}{extra}"
             )
 
 
@@ -355,17 +360,17 @@ def run() -> None:
         save_state(state)
         return
 
-    if state.get("active_trade"):
-        monitor_active_trade(state, df_m5, news_events)
-        save_state(state)
-        return
+    latest_price = float(df_m5.iloc[-1]["close"])
+    trend = get_h1_trend(df_h1)
+    active = state.get("active_trade")
+    print(
+        f"Status | Price: {latest_price:.2f} | H1 Trend: {trend} | "
+        f"Active Trade: {bool(active)} | Trades Today: {state['daily_trades']} | "
+        f"Daily P&L: ${state['daily_pnl']:+.2f}"
+    )
 
-    if state["daily_trades"] >= MAX_DAILY_TRADES:
-        print("Daily trade limit reached.")
-        save_state(state)
-        return
-    if state["daily_pnl"] >= DAILY_PROFIT_LIMIT or state["daily_pnl"] <= DAILY_LOSS_LIMIT:
-        print(f"Daily P&L cap reached (${state['daily_pnl']:+.2f}).")
+    if active:
+        monitor_active_trade(state, df_m5, news_events)
         save_state(state)
         return
 
@@ -375,12 +380,12 @@ def run() -> None:
         save_state(state)
         return
 
-    trend = get_h1_trend(df_h1)
     if trend == "NEUTRAL":
-        print("H1 EMA 20/50 trend is NEUTRAL.")
+        print("H1 EMA 20/50 trend is NEUTRAL; skipping scan.")
         save_state(state)
         return
 
+    opened = False
     closed_bars_range = range(max(2, len(df_m5) - 6), len(df_m5) - 1)
     for idx in closed_bars_range:
         fvg = detect_fvg(df_m5, idx)
@@ -393,10 +398,12 @@ def run() -> None:
 
         if fvg["direction"] != trend:
             state["rejected_fvgs"].append(bar_id)
+            print(f"Skipped FVG {bar_id}: direction {fvg['direction']} != H1 trend {trend}")
             continue
 
         if not is_valid_fvg_size(fvg["gap_dec"]):
             state["rejected_fvgs"].append(bar_id)
+            print(f"Skipped FVG {bar_id}: gap {fvg['gap']:.2f} outside Strategy C filter")
             continue
 
         entry = fvg["entry"]
@@ -428,8 +435,9 @@ def run() -> None:
             f"Entry: {entry:.2f}\n"
             f"SL: {sl:.2f} (-${SL_DOLLARS:.0f})\n"
             f"TP: {tp:.2f} (+${TP_DOLLARS:.0f})\n"
-            f"Trade #{state['daily_trades']}/{MAX_DAILY_TRADES} | {now_ist}"
+            f"Trade #{state['daily_trades']} | {now_ist}"
         )
+        print(f"OPENED TRADE: {fvg['direction']} @ {entry:.2f} (SL: {sl:.2f}, TP: {tp:.2f})")
         send_telegram(msg)
         log_to_sheets({
             "event": "OPEN",
@@ -443,7 +451,11 @@ def run() -> None:
             "fvg_gap": round(fvg["gap"], 2),
             "h1_trend": trend,
         })
+        opened = True
         break
+
+    if not opened:
+        print("Scan complete: no valid Strategy C Final FVG setup on recent M5 candles.")
 
     save_state(state)
 
