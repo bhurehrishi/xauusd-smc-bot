@@ -28,8 +28,8 @@
   ],
   "active_setup": null,
   "daily_risk": {},
-  "daily_trades": 2,
-  "daily_pnl": 100.0,
+  "daily_trades": 0,
+  "daily_pnl": 0.0,
   "daily_net_pnl": {
     "2026-12-21": -45.25,
     "2026-12-22": 77.86,
@@ -224,7 +224,7 @@
     }
   ],
   "news_last_fetched_utc": "2026-12-28T03:41:54.430986+00:00",
-  "date": "2026-12-29",
+  "date": "2026-12-30",
   "triggered_fvgs": [
     "2026-12-29 15:05:00_SELL",
     "2026-12-29 20:55:00_SELL"
