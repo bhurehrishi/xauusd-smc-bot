@@ -216,5 +216,7 @@
   "news_last_fetched_utc": "2026-12-28T03:41:54.430986+00:00",
   "date": "2026-12-29",
   "triggered_fvgs": [],
-  "rejected_fvgs": []
+  "rejected_fvgs": [
+    "2026-12-29 12:25:00_SELL"
+  ]
 }
