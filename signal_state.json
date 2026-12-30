@@ -48,7 +48,9 @@
     "tp": 3519.02,
     "fvg_gap": 1.40533,
     "opened_at": "2026-12-30 20:55 IST",
-    "milestones_hit": []
+    "milestones_hit": [
+      50.0
+    ]
   },
   "consecutive_losses": 1,
   "peak_equity": 5129.81,
