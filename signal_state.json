@@ -51,7 +51,8 @@
     "milestones_hit": [
       50.0,
       70.0,
-      100.0
+      100.0,
+      125.0
     ]
   },
   "consecutive_losses": 1,
