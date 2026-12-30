@@ -50,7 +50,9 @@
     "session": "OFF-PEAK (ROLLOVER)",
     "opened_at": "2026-12-31 04:36 IST",
     "be_moved": false,
-    "milestones_hit": []
+    "milestones_hit": [
+      50.0
+    ]
   },
   "consecutive_losses": 1,
   "peak_equity": 5129.81,
