@@ -30,14 +30,36 @@ TP_DOLLARS = 150.0        # $150 TP = 30.00 points (1:3 R:R)
 SL_DISTANCE = SL_DOLLARS / DOLLAR_PER_POINT
 TP_DISTANCE = TP_DOLLARS / DOLLAR_PER_POINT
 
-# Profit milestones (alerts only; SL is NOT moved automatically)
+# Profit milestones (SL moves to breakeven automatically at +$100)
+BE_TRIGGER_DOLLARS = 100.0
 MILESTONES = [50.0, 70.0, 100.0, 125.0]
 
-# News Filter Parameters
+# News Filter Parameters (±10 min blackout for entry & active-trade exit)
 NEWS_BLACKOUT_MINUTES = 10
 NEWS_CACHE_TTL_HOURS = 6
 MAX_REJECTED_FVGS = 100
 FOREX_FACTORY_JSON_URL = "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
+
+
+# ==========================================
+# TRADING SESSION HELPER (IST)
+# ==========================================
+def get_trading_session(dt_ist: datetime = None) -> str:
+    """Returns current forex/gold market session based on IST time."""
+    if dt_ist is None:
+        dt_ist = datetime.now(IST)
+    t = dt_ist.hour + dt_ist.minute / 60.0
+
+    # London (12:30 - 21:30 IST) & New York (18:30 - 03:30 IST)
+    if 18.5 <= t < 21.5:
+        return "LONDON+NY OVERLAP"
+    if 12.5 <= t < 18.5:
+        return "LONDON"
+    if t >= 21.5 or t < 3.5:
+        return "NEW YORK"
+    if 5.5 <= t < 12.5:
+        return "ASIAN"
+    return "OFF-PEAK (ROLLOVER)"
 
 
 # ==========================================
@@ -73,6 +95,8 @@ def log_to_sheets(payload: dict) -> bool:
         return False
     try:
         r = requests.post(GSHEET_WEBHOOK_URL, json=payload, timeout=10)
+        if r.status_code != 200:
+            print(f"Google Sheets HTTP {r.status_code}: {r.text}")
         return r.status_code == 200
     except requests.exceptions.RequestException as e:
         print(f"Google Sheets webhook failed: {e}")
@@ -151,6 +175,7 @@ def fetch_high_impact_usd_news() -> list:
 
 
 def get_active_news_window(events: list, minutes: int = NEWS_BLACKOUT_MINUTES):
+    """Returns (title, time_ist, delta_min) if within [-minutes, +minutes] of a High-Impact USD event."""
     now_utc = datetime.now(timezone.utc)
     for ev in events:
         raw_date = ev.get("date")
@@ -261,21 +286,25 @@ def detect_fvg(df_m5: pd.DataFrame, idx: int):
 def close_trade(state: dict, reason: str, exit_price: float, pnl: float) -> None:
     trade = state["active_trade"]
     state["daily_pnl"] = round(state["daily_pnl"] + pnl, 2)
-    now_ist = datetime.now(IST).strftime("%Y-%m-%d %H:%M IST")
+    now_dt = datetime.now(IST)
+    now_ist = now_dt.strftime("%Y-%m-%d %H:%M IST")
+    session = trade.get("session", get_trading_session(now_dt))
 
     msg = (
         f"TRADE CLOSED ({reason})\n"
         f"Symbol: {SYMBOL} | Dir: {trade['direction']} | Lot: {FIXED_LOT}\n"
+        f"Session: {session}\n"
         f"Entry: {trade['entry']:.2f} -> Exit: {exit_price:.2f}\n"
         f"Trade P&L: ${pnl:+.2f} | Daily P&L: ${state['daily_pnl']:+.2f}\n"
         f"Time: {now_ist}"
     )
-    print(f"Closed trade ({reason}) @ {exit_price:.2f} | P&L: ${pnl:+.2f}")
+    print(f"Closed trade ({reason}) @ {exit_price:.2f} | P&L: ${pnl:+.2f} | Session: {session}")
     send_telegram(msg)
     log_to_sheets({
         "event": "CLOSE",
         "reason": reason,
         "date": now_ist,
+        "session": session,
         "symbol": SYMBOL,
         "direction": trade["direction"],
         "lot": FIXED_LOT,
@@ -302,47 +331,79 @@ def monitor_active_trade(state: dict, df_m5: pd.DataFrame, news_events: list) ->
     entry = trade["entry"]
     sl = trade["sl"]
     tp = trade["tp"]
+    session = trade.get("session", get_trading_session())
 
-    # 1. Auto-close if within 10 minutes of High-Impact USD news
+    # 1. Auto-close if within ±10 minutes of High-Impact USD news
     news_title, news_time_ist, delta_min = get_active_news_window(news_events, NEWS_BLACKOUT_MINUTES)
-    if news_title and 0 <= delta_min <= NEWS_BLACKOUT_MINUTES:
+    if news_title:
         pnl = (price - entry) * DOLLAR_PER_POINT if direction == "BUY" else (entry - price) * DOLLAR_PER_POINT
-        close_trade(state, f"NEWS_EXIT: {news_title}", price, pnl)
+        close_trade(state, f"NEWS_EXIT: {news_title}", price, round(pnl, 2))
         return
 
-    # 2. Check SL / TP hit
+    # 2. Check SL / TP hit (calculates actual SL-to-entry PnL so BE = $0.00)
     if direction == "BUY":
         if low <= sl:
-            close_trade(state, "SL_HIT", sl, -SL_DOLLARS)
+            exit_pnl = (sl - entry) * DOLLAR_PER_POINT
+            reason = "BE_HIT" if trade.get("be_moved") and abs(exit_pnl) < 0.01 else "SL_HIT"
+            close_trade(state, reason, sl, round(exit_pnl, 2))
             return
         if high >= tp:
             close_trade(state, "TP_HIT", tp, TP_DOLLARS)
             return
         unrealized = (price - entry) * DOLLAR_PER_POINT
+        peak_profit = (high - entry) * DOLLAR_PER_POINT
     else:
         if high >= sl:
-            close_trade(state, "SL_HIT", sl, -SL_DOLLARS)
+            exit_pnl = (entry - sl) * DOLLAR_PER_POINT
+            reason = "BE_HIT" if trade.get("be_moved") and abs(exit_pnl) < 0.01 else "SL_HIT"
+            close_trade(state, reason, sl, round(exit_pnl, 2))
             return
         if low <= tp:
             close_trade(state, "TP_HIT", tp, TP_DOLLARS)
             return
         unrealized = (entry - price) * DOLLAR_PER_POINT
+        peak_profit = (entry - low) * DOLLAR_PER_POINT
+
+    # 3. Automatically move SL to Breakeven at +$100 profit
+    if peak_profit >= BE_TRIGGER_DOLLARS and not trade.get("be_moved"):
+        trade["sl"] = entry
+        trade["be_moved"] = True
+        sl = entry
+        now_ist = datetime.now(IST).strftime("%Y-%m-%d %H:%M IST")
+        send_telegram(
+            f"XAUUSD — SL MOVED TO BREAKEVEN (+${int(BE_TRIGGER_DOLLARS)} Hit)\n"
+            f"Direction: {direction} | Session: {session}\n"
+            f"Entry: {entry:.2f} | New SL: {sl:.2f} (Cost-to-Cost) | TP: {tp:.2f}\n"
+            f"Floating P&L: ${unrealized:+.2f}"
+        )
+        log_to_sheets({
+            "event": "SL_TO_BE",
+            "date": now_ist,
+            "session": session,
+            "symbol": SYMBOL,
+            "direction": direction,
+            "entry": entry,
+            "new_sl": sl,
+            "floating_pnl": round(unrealized, 2),
+        })
 
     print(
-        f"Monitoring open {direction} @ {entry:.2f} | Now: {price:.2f} | "
-        f"SL: {sl:.2f} (Unchanged) | TP: {tp:.2f} | Floating P&L: ${unrealized:+.2f}"
+        f"Monitoring open {direction} ({session}) @ {entry:.2f} | Now: {price:.2f} | "
+        f"SL: {sl:.2f} ({'BE' if trade.get('be_moved') else 'Initial'}) | "
+        f"TP: {tp:.2f} | Floating P&L: ${unrealized:+.2f}"
     )
 
-    # 3. Milestone notifications ($50, $70, $100 BE note, $125)
+    # 4. Milestone notifications ($50, $70, $100 BE, $125)
     hit_milestones = trade.setdefault("milestones_hit", [])
     for ms in MILESTONES:
-        if unrealized >= ms and ms not in hit_milestones:
+        if peak_profit >= ms and ms not in hit_milestones:
             hit_milestones.append(ms)
-            extra = "\n$100 BE ALERT: Manual Cost-to-Cost SL option (SL NOT moved automatically)." if ms == 100.0 else ""
+            extra = "\nSL has been moved to breakeven automatically." if ms == BE_TRIGGER_DOLLARS else ""
             send_telegram(
                 f"XAUUSD — PROFIT MILESTONE REACHED (+${int(ms)})\n"
-                f"Direction: {direction} | Entry: {entry:.2f} | Now: {price:.2f}\n"
-                f"Floating P&L: ${unrealized:+.2f} | SL: {sl:.2f} (Unchanged) | TP: {tp:.2f}{extra}"
+                f"Direction: {direction} | Session: {session}\n"
+                f"Entry: {entry:.2f} | Now: {price:.2f}\n"
+                f"Floating P&L: ${unrealized:+.2f} | SL: {sl:.2f} | TP: {tp:.2f}{extra}"
             )
 
 
@@ -362,9 +423,10 @@ def run() -> None:
 
     latest_price = float(df_m5.iloc[-1]["close"])
     trend = get_h1_trend(df_h1)
+    session = get_trading_session()
     active = state.get("active_trade")
     print(
-        f"Status | Price: {latest_price:.2f} | H1 Trend: {trend} | "
+        f"Status | Session: {session} | Price: {latest_price:.2f} | H1 Trend: {trend} | "
         f"Active Trade: {bool(active)} | Trades Today: {state['daily_trades']} | "
         f"Daily P&L: ${state['daily_pnl']:+.2f}"
     )
@@ -374,9 +436,10 @@ def run() -> None:
         save_state(state)
         return
 
+    # Strict ±10 min High-Impact USD news restriction
     news_title, news_time_ist, delta_min = get_active_news_window(news_events, NEWS_BLACKOUT_MINUTES)
     if news_title:
-        print(f"Entry blocked by High-Impact USD news: {news_title} at {news_time_ist}")
+        print(f"Entry blocked by High-Impact USD news: {news_title} at {news_time_ist} ({session})")
         save_state(state)
         return
 
@@ -414,14 +477,19 @@ def run() -> None:
             sl = round(entry + SL_DISTANCE, 2)
             tp = round(entry - TP_DISTANCE, 2)
 
-        now_ist = datetime.now(IST).strftime("%Y-%m-%d %H:%M IST")
+        now_dt = datetime.now(IST)
+        now_ist = now_dt.strftime("%Y-%m-%d %H:%M IST")
+        trade_session = get_trading_session(now_dt)
+
         state["active_trade"] = {
             "direction": fvg["direction"],
             "entry": entry,
             "sl": sl,
             "tp": tp,
             "fvg_gap": fvg["gap"],
+            "session": trade_session,
             "opened_at": now_ist,
+            "be_moved": False,
             "milestones_hit": [],
         }
         state["daily_trades"] += 1
@@ -431,17 +499,19 @@ def run() -> None:
         msg = (
             f"XAUUSD SIGNAL - STRATEGY C FINAL\n"
             f"Direction: {fvg['direction']} | Lot: {FIXED_LOT}\n"
+            f"Session: {trade_session}\n"
             f"H1 Trend: {trend} | FVG Gap: {fvg['gap']:.2f}\n"
             f"Entry: {entry:.2f}\n"
             f"SL: {sl:.2f} (-${SL_DOLLARS:.0f})\n"
             f"TP: {tp:.2f} (+${TP_DOLLARS:.0f})\n"
             f"Trade #{state['daily_trades']} | {now_ist}"
         )
-        print(f"OPENED TRADE: {fvg['direction']} @ {entry:.2f} (SL: {sl:.2f}, TP: {tp:.2f})")
+        print(f"OPENED TRADE ({trade_session}): {fvg['direction']} @ {entry:.2f} (SL: {sl:.2f}, TP: {tp:.2f})")
         send_telegram(msg)
         log_to_sheets({
             "event": "OPEN",
             "date": now_ist,
+            "session": trade_session,
             "symbol": SYMBOL,
             "direction": fvg["direction"],
             "lot": FIXED_LOT,
@@ -455,7 +525,7 @@ def run() -> None:
         break
 
     if not opened:
-        print("Scan complete: no valid Strategy C Final FVG setup on recent M5 candles.")
+        print(f"Scan complete ({session}): no valid Strategy C Final FVG setup on recent M5 candles.")
 
     save_state(state)
 
