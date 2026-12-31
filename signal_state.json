@@ -41,21 +41,7 @@
   "daily_limit_notified": {
     "2026-12-21": true
   },
-  "active_trade": {
-    "direction": "SELL",
-    "entry": 3573.45828,
-    "sl": 3573.45828,
-    "tp": 3543.46,
-    "fvg_gap": 1.02194,
-    "session": "ASIAN",
-    "opened_at": "2026-12-31 10:01 IST",
-    "be_moved": true,
-    "milestones_hit": [
-      50.0,
-      70.0,
-      100.0
-    ]
-  },
+  "active_trade": null,
   "consecutive_losses": 1,
   "peak_equity": 5129.81,
   "current_equity": 5075.8,
