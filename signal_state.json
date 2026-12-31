@@ -44,15 +44,17 @@
   "active_trade": {
     "direction": "SELL",
     "entry": 3534.62174,
-    "sl": 3544.62,
+    "sl": 3534.62174,
     "tp": 3504.62,
     "fvg_gap": 1.45316,
     "session": "OFF-PEAK (ROLLOVER)",
     "opened_at": "2026-12-31 04:36 IST",
-    "be_moved": false,
+    "be_moved": true,
     "milestones_hit": [
       50.0,
-      70.0
+      70.0,
+      100.0,
+      125.0
     ]
   },
   "consecutive_losses": 1,
