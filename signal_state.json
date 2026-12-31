@@ -28,7 +28,7 @@
   ],
   "active_setup": null,
   "daily_risk": {},
-  "daily_trades": 4,
+  "daily_trades": 5,
   "daily_pnl": -99.99,
   "daily_net_pnl": {
     "2026-12-21": -45.25,
@@ -41,7 +41,17 @@
   "daily_limit_notified": {
     "2026-12-21": true
   },
-  "active_trade": null,
+  "active_trade": {
+    "direction": "SELL",
+    "entry": 3573.52775,
+    "sl": 3583.53,
+    "tp": 3543.53,
+    "fvg_gap": 2.57659,
+    "session": "LONDON+NY OVERLAP",
+    "opened_at": "2026-12-31 20:31 IST",
+    "be_moved": false,
+    "milestones_hit": []
+  },
   "consecutive_losses": 1,
   "peak_equity": 5129.81,
   "current_equity": 5075.8,
@@ -223,7 +233,8 @@
     "2026-12-31 00:55:00_SELL",
     "2026-12-31 04:05:00_SELL",
     "2026-12-31 09:15:00_SELL",
-    "2026-12-31 09:50:00_SELL"
+    "2026-12-31 09:50:00_SELL",
+    "2026-12-31 20:25:00_SELL"
   ],
   "rejected_fvgs": [
     "2026-12-29 12:25:00_SELL",
@@ -271,5 +282,5 @@
     "2026-12-31 19:20:00_BUY",
     "2026-12-31 19:30:00_BUY"
   ],
-  "last_checked_bar": "2026-12-31 09:50:00"
+  "last_checked_bar": "2026-12-31 20:25:00"
 }
